@@ -24,20 +24,16 @@
 
     <modelVersion>4.0.0</modelVersion>
 
-    <parent>
-        <groupId>edu.internet2.middleware.grouper</groupId>
-        <artifactId>grouper-parent</artifactId>
-        <version>2.6.0-SNAPSHOT</version>
-        <relativePath>../../grouper-parent</relativePath>
-    </parent>
-
     <name>Grouper Authentication Plugin</name>
     <description>Authentication Library Plugin</description>
+    <groupId>edu.internet2.middleware.grouper.plugins</groupId>
     <artifactId>grouper-authentication-plugin</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>bundle</packaging>
 
     <properties>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
         <pac4j.version>4.3.1</pac4j.version>
         <jee-pac4j.version>5.0.0</jee-pac4j.version>
         <grouper.version>2.6.0-SNAPSHOT</grouper.version>
@@ -45,7 +41,7 @@
 
     <dependencies>
         <dependency>
-            <groupId>${project.groupId}</groupId>
+            <groupId>edu.internet2.middleware.grouper</groupId>
             <artifactId>grouperClient</artifactId>
             <version>${grouper.version}</version>
             <scope>provided</scope>
@@ -113,13 +109,36 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>${project.groupId}</groupId>
+            <groupId>edu.internet2.middleware.grouper</groupId>
             <artifactId>grouper</artifactId>
             <version>${grouper.version}</version>
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-inline</artifactId>
+            <version>4.7.0</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>edu.internet2.middleware.grouper</groupId>
+                <artifactId>grouper</artifactId>
+                <version>2.6.15</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <build>
         <plugins>
