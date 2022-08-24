@@ -1,0 +1,30 @@
+services:
+  database:
+    image: postgres
+    ports:
+      - 5432:5432
+    environment:
+      POSTGRES_USER: grouper
+      POSTGRES_PASSWORD: grouper
+      POSTGRES_DB: grouper
+  grouper-ui:
+    image: i2incommon/grouper:2.6.15.1
+    command:
+      - ui
+    ports:
+      - 8080:8080
+      - 15005:15005
+    volumes:
+      - ../../../target/grouper-authentication-plugin-0.0.1-SNAPSHOT.jar:/opt/grouper/plugins/grouper-authentication-plugin.jar
+    environment:
+      GROUPER_DATABASE_URL: "jdbc:postgresql://database/grouper"
+      GROUPER_DATABASE_USERNAME: "grouper"
+      GROUPER_DATABASE_PASSWORD: "grouper"
+      GROUPER_MORPHSTRING_ENCRYPT_KEY: "THISISSUPERSECRET!"
+      GROUPER_AUTO_DDL_UPTOVERSION: "2.6.*"
+      GROUPER_RUN_TOMCAT_NOT_SUPERVISOR: "true"
+      GROUPER_UI_CONFIGURATION_EDITOR_SOURCEIPADDRESSES: "0.0.0.0/0"
+#      GROUPER_UI_GROUPER_AUTH: "true"
+#      GROUPERSYSTEM_QUICKSTART_PASS: "letmein7"
+      RUN_SHIB_SP: "false"
+#      GROUPER_EXTRA_CATALINA_OPTS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=15005"
