@@ -10,6 +10,7 @@ import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -45,6 +46,17 @@ public class CallbackFilterDecorator extends CallbackFilter implements Reinitial
             super.doFilter(request, response, chain);
         } else {
             chain.doFilter(request, response);
+        }
+    }
+
+    @Override
+    protected void internalFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+        ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
+        try {
+            Thread.currentThread().setContextClassLoader(this.getClass().getClassLoader());
+            super.internalFilter(request, response, chain);
+        } finally {
+            Thread.currentThread().setContextClassLoader(classLoader);
         }
     }
 }

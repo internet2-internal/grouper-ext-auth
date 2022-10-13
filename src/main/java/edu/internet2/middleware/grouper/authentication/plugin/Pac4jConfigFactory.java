@@ -32,7 +32,10 @@ public class Pac4jConfigFactory implements ConfigFactory {
 
     @Override
     public Config build(Object... parameters) {
+        ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
         try {
+            Thread.currentThread().setContextClassLoader(this.getClass().getClassLoader());
+
             ConfigPropertiesCascadeBase grouperConfig = ConfigUtils.getBestGrouperConfiguration();
 
             String provider;
@@ -60,6 +63,8 @@ public class Pac4jConfigFactory implements ConfigFactory {
             return config;
         } catch (IllegalAccessException|InstantiationException e) {
             throw new RuntimeException("problem configuring pac4j", e);
+        } finally {
+            Thread.currentThread().setContextClassLoader(classLoader);
         }
     }
 
