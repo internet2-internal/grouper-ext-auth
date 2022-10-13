@@ -1,21 +1,91 @@
 services:
+  reverse-proxy:
+    image: library/traefik:v2.2
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web-secure.address=:443"
+      - "--providers.file.directory=/configuration/"
+      - "--providers.file.watch=true"
+      # - "--log.level=DEBUG"
+    networks:
+      reverse-proxy:
+        aliases:
+          - idp.unicon.local
+          - cas.unicon.local
+    ports:
+      - "80:80"
+      - "8080:8080"
+      - "443:443"
+      - "8443:8443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./reverse-proxy/:/configuration/
+      - ./reverse-proxy/certs/:/certs/
+  directory:
+    build: ./directory
+    networks:
+      - idp
+    volumes:
+      - directory_data:/var/lib/ldap
+      - directory_config:/etc/ldap/slapd.d
+      - ./directory/certs:/container/service/slapd/assets/certs
+    environment:
+      LDAP_BASE_DN: "dc=unicon,dc=local"
+      LDAP_DOMAIN: "unicon.local"
+      HOSTNAME: "directory"
+      LDAP_TLS_VERIFY_CLIENT: "try"
   database:
     image: postgres
+    networks:
+      - grouper
     ports:
       - 5432:5432
     environment:
       POSTGRES_USER: grouper
       POSTGRES_PASSWORD: grouper
       POSTGRES_DB: grouper
+  shibboleth-idp:
+    build: ./shibboleth-idp
+    labels:
+      - "traefik.http.routers.idp.rule=Host(`idp.unicon.local`)"
+      - "traefik.http.services.idp.loadbalancer.server.port=8080"
+      - "traefik.http.routers.idp.tls=true"
+      - "traefik.docker.network=grouper-ext-auth_reverse-proxy"
+      - "traefik.enable=true"
+    depends_on:
+      - directory
+      - reverse-proxy
+    networks:
+      - idp
+      - reverse-proxy
+    volumes:
+      - ./directory/certs/ca.crt:/opt/shibboleth-idp/credentials/ldap-server.crt
+      - ./grouper/config/sp-metadata.xml:/opt/shibboleth-idp/metadata/sp-metadata.xml
+    healthcheck:
+      disable: true
   grouper-ui:
-    image: i2incommon/grouper:2.6.15.1
+    build:
+      context: grouper
     command:
       - ui
+    labels:
+      - "traefik.http.routers.grouperui.rule=Host(`grouper-ui.unicon.local`)"
+      - "traefik.http.services.grouperui.loadbalancer.server.port=8080"
+      - "traefik.http.routers.grouperui.tls=true"
+      - "traefik.docker.network=grouper-ext-auth_reverse-proxy"
+      - "traefik.enable=true"
+    networks:
+      - reverse-proxy
+      - grouper
     ports:
-      - 8080:8080
       - 15005:15005
     volumes:
       - ../../../target/grouper-authentication-plugin-0.0.1-SNAPSHOT.jar:/opt/grouper/plugins/grouper-authentication-plugin.jar
+      - ./grouper/config/grouper.properties:/opt/grouper/grouperWebapp/WEB-INF/classes/grouper.properties
+      - ./grouper/config/grouper-ui.properties:/opt/grouper/grouperWebapp/WEB-INF/classes/grouper-ui.properties
+      - ./shibboleth-idp/config/shib-idp/metadata/idp-metadata.xml:/opt/grouper/idp-metadata.xml
     environment:
       GROUPER_DATABASE_URL: "jdbc:postgresql://database/grouper"
       GROUPER_DATABASE_USERNAME: "grouper"
@@ -24,7 +94,16 @@ services:
       GROUPER_AUTO_DDL_UPTOVERSION: "2.6.*"
       GROUPER_RUN_TOMCAT_NOT_SUPERVISOR: "true"
       GROUPER_UI_CONFIGURATION_EDITOR_SOURCEIPADDRESSES: "0.0.0.0/0"
+      RUN_SHIB_SP: "false"
+      GROUPER_EXTRA_CATALINA_OPTS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=15005"
 #      GROUPER_UI_GROUPER_AUTH: "true"
 #      GROUPERSYSTEM_QUICKSTART_PASS: "letmein7"
-      RUN_SHIB_SP: "false"
-#      GROUPER_EXTRA_CATALINA_OPTS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=15005"
+networks:
+  reverse-proxy:
+  idp:
+  grouper:
+volumes:
+  directory_data:
+    driver: local
+  directory_config:
+    driver: local
