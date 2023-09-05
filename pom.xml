@@ -197,7 +197,7 @@
                         </Import-Package>
                         -->
                         <Import-Package>
-                            sun.misc,org.osgi.framework,javax.servlet,javax.xml,org.w3c.dom
+                            sun.misc,org.osgi.framework,javax.servlet,javax.servlet.http,javax.net.ssl,javax.crypto,javax.xml,org.w3c.dom
                         </Import-Package>
                         <!--
                         <Import-Package>
