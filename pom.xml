@@ -36,7 +36,7 @@
         <maven.compiler.target>1.8</maven.compiler.target>
         <pac4j.version>4.3.1</pac4j.version>
         <jee-pac4j.version>5.0.0</jee-pac4j.version>
-        <grouper.version>4.6.0</grouper.version>
+        <grouper.version>4.7.0</grouper.version>
     </properties>
 
     <dependencies>
@@ -189,25 +189,9 @@
                         <Private-Package>edu.internet2.middleware.grouper.authentication.plugin.*</Private-Package>
                         <Embed-Dependency>*;scope=compile|runtime;inline=false</Embed-Dependency>
                         <Embed-Transitive>true</Embed-Transitive>
-                        <!--
                         <Import-Package>
-                            COM.newmonics;COM.newmonics.PercClassLoader;EDU.oswego.cs.dl.util.concurrent;android.os;com.google.appengine.api;com.google.appengine.api.utils;com.google.apphosting.api;com.ibm.websphere.jtaextensions;com.ibm.wsspi.uow;javax.ejb;javax.el;javax.enterprise.*;javax.faces.*;javax.inject.*;javax.interceptor;javax.jdo;javax.jdo.datastore;javax.resource;javax.resource.cci;javax.resource.spi;javax.resource.spi.endpoint;javax.resource.spi.work;resolution:=optional,
-                            sun.misc.*,javax.*,
-                            *
+                            !javax.ejb.*
                         </Import-Package>
-                        -->
-                        <!-- line 1: oidc, line 2: saml startup, line 3: saml runtime -->
-                        <Import-Package>
-                            sun.misc,org.osgi.framework,javax.servlet,javax.servlet.http,javax.net.ssl,javax.crypto,javax.xml,org.w3c.dom,
-                            javax.xml.transform,javax.xml.namespace,org.xml.sax,javax.xml.parsers,javax.xml.validation,javax.xml.transform.stream,org.w3c.dom.ls,javax.xml.transform.dom,
-                            javax.xml.datatype
-                        </Import-Package>
-                        <!--
-                        <Import-Package>
-                            net.sf.cglib.*,
-                            *;resolution:=optional,
-                        </Import-Package>
-                        -->
                     </instructions>
                 </configuration>
             </plugin>
