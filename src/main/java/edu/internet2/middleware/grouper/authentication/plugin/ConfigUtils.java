@@ -1,6 +1,7 @@
 package edu.internet2.middleware.grouper.authentication.plugin;
 
 import edu.internet2.middleware.grouperClient.config.ConfigPropertiesCascadeBase;
+import org.apache.commons.lang3.StringUtils;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.FrameworkUtil;
 import org.osgi.framework.InvalidSyntaxException;
@@ -10,6 +11,8 @@ import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.io.ResourceLoader;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.time.Period;
 import java.util.Arrays;
@@ -17,6 +20,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class ConfigUtils {
     final static ResourceLoader resourceLoader = new DefaultResourceLoader();
@@ -50,21 +55,25 @@ public class ConfigUtils {
         Class<?> clazz = configuration.getClass();
         for (String name : grouperConfig.propertyNames()) {
             if (name.startsWith("external.authentication." + authMechanism)) {
+                String fieldName = name.substring(name.lastIndexOf('.') + 1);
                 try {
-                    String fieldName = name.substring(name.lastIndexOf('.') + 1);
-                    Field field = getField(clazz, fieldName);
-
-                    //TODO: prefer setters
-
-                    field.setAccessible(true);
-                    field.set(configuration, getProperty(grouperConfig, field.getType(), name));
-                } catch (NoSuchFieldException e) {
-                    throw new IllegalStateException("Unexpected property name: " + name);
-                } catch (IllegalAccessException e) {
-                    throw new IllegalStateException("Unable to access property name: " + name);
+                    Method method = getSetter(clazz, getMethodNameFromFieldName(fieldName));
+                    method.invoke(configuration, getProperty(grouperConfig, method.getParameterTypes()[0], name));
+                } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+                    try {
+                        Field field = getField(clazz, fieldName);
+                        field.setAccessible(true);
+                        field.set(configuration, getProperty(grouperConfig, field.getType(), name));
+                    } catch (NoSuchFieldException | IllegalAccessException ex) {
+                        throw new RuntimeException("could not set " + fieldName, ex);
+                    }
                 }
             }
         }
+    }
+
+    private static String getMethodNameFromFieldName(String fieldName) {
+        return "set" + StringUtils.capitalize(fieldName);
     }
 
     private static Field getField(Class clazz, String name) throws NoSuchFieldException {
@@ -76,6 +85,11 @@ public class ConfigUtils {
             }
             return getField(clazz.getSuperclass(), name);
         }
+    }
+
+    private static Method getSetter(Class clazz, String name) throws NoSuchMethodException {
+        //TODO: this is dangerous. currently there are no overloaded methods, but there could be in the future. need to decide best way to handle this (parameter type precedence?)
+        return Arrays.stream(clazz.getMethods()).filter(m -> m.getName().equals(name)).findFirst().orElseThrow(NoSuchMethodException::new);
     }
 
     private static Object getProperty(ConfigPropertiesCascadeBase configPropertiesCascadeBase, Type type, String propName) {

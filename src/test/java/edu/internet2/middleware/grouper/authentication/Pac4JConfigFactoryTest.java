@@ -27,7 +27,9 @@ import org.pac4j.oidc.client.OidcClient;
 import org.pac4j.oidc.config.OidcConfiguration;
 import org.pac4j.saml.client.SAML2Client;
 import org.pac4j.saml.config.SAML2Configuration;
+import org.springframework.core.io.FileSystemResource;
 
+import java.io.IOException;
 import java.time.Period;
 import java.util.Arrays;
 import java.util.Collections;
@@ -112,7 +114,7 @@ public class Pac4JConfigFactoryTest {
         properties.put("external.authentication.cas.postLogoutUrlParameter","logout");
         properties.put("external.authentication.cas.customParams","param1=value1,param2=value2,param3=value3");
         properties.put("external.authentication.cas.method","post");
-        properties.put("external.authentication.cas.privateKeyPath","http://localhost/key");
+        properties.put("external.authentication.cas.privateKeyPath","file:/key");
         properties.put("external.authentication.cas.privateKeyAlgorithm","AES");
 
         Pac4jConfigFactory pac4jConfigFactory = new Pac4jConfigFactory();
@@ -191,7 +193,6 @@ public class Pac4JConfigFactoryTest {
         properties.put("external.authentication.saml.issuerFormat","urn:oasis:names:tc:SAML:2.0:nameid-format:entity");
         properties.put("external.authentication.saml.nameIdPolicyAllowCreate","true");
         properties.put("external.authentication.saml.supportedProtocols","urn:oasis:names:tc:SAML:2.0:protocol, urn:oasis:names:tc:SAML:1.0:protocol, urn:oasis:names:tc:SAML:1.1:protocol");
-        properties.put("external.authentication.saml.normalizedCertificateName","ringo");
 
         Pac4jConfigFactory pac4jConfigFactory = new Pac4jConfigFactory();
         Config config = pac4jConfigFactory.build();
@@ -310,5 +311,25 @@ public class Pac4JConfigFactoryTest {
         Assert.assertTrue(config.getClients().getClients().get(0) instanceof SAML2Client);
 
         Assert.assertTrue(true);
+    }
+
+    @Test
+    public void testPac4jConfigMethodFind() throws IOException {
+        // external.authentication.saml.identityProviderMetadataPath = file:/opt/grouper/idp-metadata.xml
+        ConfigPropertiesCascadeBase grouperConfig = ConfigUtils.getConfigPropertiesCascadeBase("ui");
+
+        grouperConfig.propertiesOverrideMap().clear();
+        Map<String, String> overrides = grouperConfig.propertiesOverrideMap();
+        overrides.put("external.authentication.provider","saml");
+        overrides.put("external.authentication.grouperContextUrl","localhost");
+        overrides.put("external.authentication.callbackUrl","callback");
+        overrides.put("external.authentication.saml.identityProviderMetadataPath", "file:/opt/grouper/idp-metadata.xml");
+
+        Pac4jConfigFactory pac4jConfigFactory = new Pac4jConfigFactory();
+        Config config = pac4jConfigFactory.build();
+
+        SAML2Configuration configuration = ((SAML2Client) config.getClients().getClients().get(0)).getConfiguration();
+
+        Assert.assertTrue(configuration.getIdentityProviderMetadataResource().isFile() && ((FileSystemResource)configuration.getIdentityProviderMetadataResource()).getPath().equals("/opt/grouper/idp-metadata.xml"));
     }
 }
