@@ -22,6 +22,7 @@ import org.osgi.framework.FrameworkUtil;
 import org.osgi.framework.ServiceReference;
 import org.pac4j.cas.client.CasClient;
 import org.pac4j.cas.config.CasConfiguration;
+import org.pac4j.cas.config.CasProtocol;
 import org.pac4j.core.config.Config;
 import org.pac4j.oidc.client.OidcClient;
 import org.pac4j.oidc.config.OidcConfiguration;
@@ -331,5 +332,22 @@ public class Pac4JConfigFactoryTest {
         SAML2Configuration configuration = ((SAML2Client) config.getClients().getClients().get(0)).getConfiguration();
 
         Assert.assertTrue(configuration.getIdentityProviderMetadataResource().isFile() && ((FileSystemResource)configuration.getIdentityProviderMetadataResource()).getPath().equals("/opt/grouper/idp-metadata.xml"));
+    }
+    @Test
+    public void testPac4jConfigEnum() throws IOException {
+        // external.authentication.saml.identityProviderMetadataPath = file:/opt/grouper/idp-metadata.xml
+        ConfigPropertiesCascadeBase grouperConfig = ConfigUtils.getConfigPropertiesCascadeBase("ui");
+
+        grouperConfig.propertiesOverrideMap().clear();
+        Map<String, String> overrides = grouperConfig.propertiesOverrideMap();
+        overrides.put("external.authentication.provider","cas");
+        overrides.put("external.authentication.cas.protocol", "CAS20");
+
+        Pac4jConfigFactory pac4jConfigFactory = new Pac4jConfigFactory();
+        Config config = pac4jConfigFactory.build();
+
+        CasConfiguration configuration = ((CasClient) config.getClients().getClients().get(0)).getConfiguration();
+
+        Assert.assertTrue(CasProtocol.CAS20.equals(configuration.getProtocol()));
     }
 }

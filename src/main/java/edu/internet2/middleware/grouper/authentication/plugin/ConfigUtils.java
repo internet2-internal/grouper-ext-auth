@@ -59,12 +59,13 @@ public class ConfigUtils {
                 try {
                     Method method = getSetter(clazz, getMethodNameFromFieldName(fieldName));
                     method.invoke(configuration, getProperty(grouperConfig, method.getParameterTypes()[0], name));
-                } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException e) {
+                } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException |
+                         ClassNotFoundException e) {
                     try {
                         Field field = getField(clazz, fieldName);
                         field.setAccessible(true);
                         field.set(configuration, getProperty(grouperConfig, field.getType(), name));
-                    } catch (NoSuchFieldException | IllegalAccessException ex) {
+                    } catch (NoSuchFieldException | IllegalAccessException | ClassNotFoundException ex) {
                         throw new RuntimeException("could not set " + fieldName, ex);
                     }
                 }
@@ -92,55 +93,59 @@ public class ConfigUtils {
         return Arrays.stream(clazz.getMethods()).filter(m -> m.getName().equals(name)).findFirst().orElseThrow(NoSuchMethodException::new);
     }
 
-    private static Object getProperty(ConfigPropertiesCascadeBase configPropertiesCascadeBase, Type type, String propName) {
-        switch (type.getTypeName()) {
-            case "java.lang.String" : {
-                return configPropertiesCascadeBase.propertyValueString(propName);
-            }
-            case "int" :
-            case "java.lang.Integer" : {
-                return configPropertiesCascadeBase.propertyValueInt(propName);
-            }
-            case "long" :
-            case "java.lang.Long" : {
-                return Long.parseLong(configPropertiesCascadeBase.propertyValueString(propName));
-            }
-            case "double" :
-            case "java.lang.Double" : {
-                return Double.parseDouble(configPropertiesCascadeBase.propertyValueString(propName));
-            }
-            case "boolean" :
-            case "java.lang.Boolean" : {
-                return configPropertiesCascadeBase.propertyValueBoolean(propName);
-            }
-            case "java.util.List" :
-            case "java.util.Collection" :{
-                return Arrays.asList(configPropertiesCascadeBase.propertyValueString(propName).split(","));
-            }
-            case "java.util.Set" : {
-                Set set = new HashSet();
-                for (String prop : configPropertiesCascadeBase.propertyValueString(propName).split(",")) {
-                    set.add(prop);
+    private static Object getProperty(ConfigPropertiesCascadeBase configPropertiesCascadeBase, Type type, String propName) throws ClassNotFoundException {
+        if (Enum.class.isAssignableFrom((Class<?>) type)) {
+            return Enum.valueOf((Class<Enum>)type, configPropertiesCascadeBase.propertyValueString(propName));
+        } else {
+            switch (type.getTypeName()) {
+                case "java.lang.String": {
+                    return configPropertiesCascadeBase.propertyValueString(propName);
                 }
-                return set;
-            }
-            case "java.util.Map" : {
-                Map<String, String> map = new HashMap();
-                for (String pairs : configPropertiesCascadeBase.propertyValueString(propName).split(",")) {
-                    String [] keyValue = pairs.split("=");
-                    map.put(keyValue[0].trim(),keyValue[1].trim());
+                case "int":
+                case "java.lang.Integer": {
+                    return configPropertiesCascadeBase.propertyValueInt(propName);
                 }
-                return map;
+                case "long":
+                case "java.lang.Long": {
+                    return Long.parseLong(configPropertiesCascadeBase.propertyValueString(propName));
+                }
+                case "double":
+                case "java.lang.Double": {
+                    return Double.parseDouble(configPropertiesCascadeBase.propertyValueString(propName));
+                }
+                case "boolean":
+                case "java.lang.Boolean": {
+                    return configPropertiesCascadeBase.propertyValueBoolean(propName);
+                }
+                case "java.util.List":
+                case "java.util.Collection": {
+                    return Arrays.asList(configPropertiesCascadeBase.propertyValueString(propName).split(","));
+                }
+                case "java.util.Set": {
+                    Set set = new HashSet();
+                    for (String prop : configPropertiesCascadeBase.propertyValueString(propName).split(",")) {
+                        set.add(prop);
+                    }
+                    return set;
+                }
+                case "java.util.Map": {
+                    Map<String, String> map = new HashMap();
+                    for (String pairs : configPropertiesCascadeBase.propertyValueString(propName).split(",")) {
+                        String[] keyValue = pairs.split("=");
+                        map.put(keyValue[0].trim(), keyValue[1].trim());
+                    }
+                    return map;
+                }
+                case "java.time.Period": {
+                    return Period.parse(configPropertiesCascadeBase.propertyValueString(propName));
+                }
+                case "org.springframework.core.io.WritableResource":
+                case "org.springframework.core.io.Resource": {
+                    return resourceLoader.getResource(configPropertiesCascadeBase.propertyValueString(propName));
+                }
+                default:
+                    throw new IllegalStateException("Unexpected type: " + type.getTypeName());
             }
-            case "java.time.Period" : {
-                return Period.parse(configPropertiesCascadeBase.propertyValueString(propName));
-            }
-            case "org.springframework.core.io.WritableResource":
-            case "org.springframework.core.io.Resource": {
-                return resourceLoader.getResource(configPropertiesCascadeBase.propertyValueString(propName));
-            }
-            default:
-                throw new IllegalStateException("Unexpected type: " + type.getTypeName());
         }
     }
 
