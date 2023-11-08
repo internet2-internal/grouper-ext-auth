@@ -1,25 +1,33 @@
-FROM tier/shib-idp:4.0.0_20200518
+FROM amazoncorretto:17 as install
 
-# The build args below can be used at build-time to tell the build process where to find your config files.  This is for a completely burned-in config.
-ARG TOMCFG=config/tomcat
-ARG TOMCERT=credentials/tomcat
-ARG TOMWWWROOT=wwwroot
-ARG SHBCFG=config/shib-idp/conf
-ARG SHBCREDS=credentials/shib-idp
-ARG SHBVIEWS=config/shib-idp/views
-ARG SHBEDWAPP=config/shib-idp/edit-webapp
-ARG SHBMSGS=config/shib-idp/messages
-ARG SHBMD=config/shib-idp/metadata
+ARG TOMCAT_VERSION=10.1.15
 
-# copy in the needed config files
-ADD ${TOMCFG} /usr/local/tomcat/conf
-ADD ${TOMCERT} /opt/certs
-ADD ${TOMWWWROOT} /usr/local/tomcat/webapps/ROOT
-ADD ${SHBCFG} /opt/shibboleth-idp/conf
-ADD ${SHBCREDS} /opt/shibboleth-idp/credentials
-#ADD ${SHBVIEWS} /opt/shibboleth-idp/views
-#ADD ${SHBEDWAPP} /opt/shibboleth-idp/edit-webapp
-#ADD ${SHBMSGS} /opt/shibboleth-idp/messages
-ADD ${SHBMD} /opt/shibboleth-idp/metadata
+COPY keys/* /tmp/keys/
 
-EXPOSE 8080
+RUN yum install -y tar gzip
+
+RUN gpg --import /tmp/keys/TOMCAT_PGP_KEYS
+
+RUN curl -L https://archive.apache.org/dist/tomcat/tomcat-10/v$TOMCAT_VERSION/bin/apache-tomcat-$TOMCAT_VERSION.tar.gz -o apache-tomcat-$TOMCAT_VERSION.tar.gz \
+    && curl https://archive.apache.org/dist/tomcat/tomcat-10/v$TOMCAT_VERSION/bin/apache-tomcat-$TOMCAT_VERSION.tar.gz.asc -o apache-tomcat-$TOMCAT_VERSION.tar.gz.asc \
+    && gpg --verify apache-tomcat-$TOMCAT_VERSION.tar.gz.asc apache-tomcat-$TOMCAT_VERSION.tar.gz \
+    && tar -zxvf apache-tomcat-$TOMCAT_VERSION.tar.gz -C /opt \
+    && rm apache-tomcat-$TOMCAT_VERSION.tar.gz \
+    && mv /opt/apache-tomcat-$TOMCAT_VERSION/ /opt/tomcat \
+    && rm -rf /opt/tomcat/webapps/*
+
+FROM amazoncorretto:17 as prod
+
+COPY --from=install /opt/tomcat /opt/tomcat/
+
+COPY opt-shibboleth-idp /opt/shibboleth-idp/
+
+COPY tomcat/idp.xml /opt/tomcat/conf/Catalina/localhost/
+COPY tomcat/server.xml /opt/tomcat/conf/
+COPY tomcat/setenv.sh /opt/tomcat/bin/
+
+ENTRYPOINT /opt/shibboleth-idp/bin/build.sh && /opt/tomcat/bin/catalina.sh run
+
+FROM prod as dev
+
+FROM prod

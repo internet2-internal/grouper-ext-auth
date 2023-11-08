@@ -1,0 +1,6 @@
+#Files Copied 2023-11-06T18:03:52.222771240Z
+#Mon Nov 06 18:03:52 UTC 2023
+idp.plugin.file.1=dist/plugin-webapp/WEB-INF/lib/idp-plugin-oidc-op-api-4.0.0.jar
+idp.plugin.version=4.0.0
+idp.plugin.file.2=dist/plugin-webapp/WEB-INF/lib/idp-plugin-oidc-op-impl-4.0.0.jar
+idp.plugin.relativePaths=true
