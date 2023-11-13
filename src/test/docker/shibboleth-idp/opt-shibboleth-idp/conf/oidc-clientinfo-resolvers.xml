@@ -20,16 +20,8 @@
     -->
 
     <util:list id="shibboleth.oidc.ClientInformationResolvers">
-        <!-- <ref bean="ExampleFileResolver" /> -->
-        <ref bean="ExampleStorageClientInformationResolver" />
+        <bean id="grouperResolver" parent="shibboleth.oidc.FilesystemClientInformationResolver"
+              c:_0="%{idp.home}/metadata/oidc-grouper.json" />
     </util:list>
 
-    <!--
-    <bean id="ExampleFileResolver" parent="shibboleth.oidc.FilesystemClientInformationResolver"
-        c:metadata="%{idp.home}/metadata/oidc-client.json" />
-    -->
-
-    <bean id="ExampleStorageClientInformationResolver" parent="shibboleth.oidc.StorageClientInformationResolver"
-        p:storageService-ref="#{'%{idp.oidc.dynreg.StorageService:shibboleth.StorageService}'.trim()}" />
-    
 </beans>

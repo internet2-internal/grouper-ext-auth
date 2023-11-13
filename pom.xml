@@ -105,6 +105,13 @@
             <artifactId>pac4j-oidc</artifactId>
             <version>${pac4j.version}</version>
         </dependency>
+        <!-- override version from grouper -->
+        <!-- TODO: see if there's a better way of doing this. doesn't look like exclusions work for import scopes -->
+        <dependency>
+            <groupId>com.nimbusds</groupId>
+            <artifactId>oauth2-oidc-sdk</artifactId>
+            <version>10.1</version>
+        </dependency>
 
         <dependency>
             <groupId>org.osgi</groupId>
