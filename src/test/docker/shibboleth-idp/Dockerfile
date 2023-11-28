@@ -16,11 +16,20 @@ RUN curl -L https://archive.apache.org/dist/tomcat/tomcat-10/v$TOMCAT_VERSION/bi
     && mv /opt/apache-tomcat-$TOMCAT_VERSION/ /opt/tomcat \
     && rm -rf /opt/tomcat/webapps/*
 
+FROM amazoncorretto:17 as shib-setup
+
+RUN yum install -y dos2unix
+
+COPY opt-shibboleth-idp /opt/shibboleth-idp/
+
+RUN dos2unix /opt/shibboleth-idp/ \
+    && chmod +x /opt/shibboleth-idp/bin/*.sh
+
 FROM amazoncorretto:17 as prod
 
 COPY --from=install /opt/tomcat /opt/tomcat/
 
-COPY opt-shibboleth-idp /opt/shibboleth-idp/
+COPY --from=shib-setup /opt/shibboleth-idp /opt/shibboleth-idp/
 
 COPY tomcat/idp.xml /opt/tomcat/conf/Catalina/localhost/
 COPY tomcat/server.xml /opt/tomcat/conf/
