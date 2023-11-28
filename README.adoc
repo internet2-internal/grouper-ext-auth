@@ -11,7 +11,7 @@ Grouper plugin that provides configurable authentication. Features include
 
 For a fully integrated sample configuration, see `src/test/docker` in the git repo at https://github.internet2.edu/internet2/grouper-ext-auth[]
 
-. Add plugin to Grouper image
+. Add plugin to Grouper image (Latest versions can be downloaded from https://github.internet2.edu/internet2/grouper-ext-auth/releases[])
 +
 [source, dockerfile]
 ----
