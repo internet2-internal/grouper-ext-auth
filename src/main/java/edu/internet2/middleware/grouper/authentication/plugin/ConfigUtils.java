@@ -2,6 +2,7 @@ package edu.internet2.middleware.grouper.authentication.plugin;
 
 import edu.internet2.middleware.grouperClient.config.ConfigPropertiesCascadeBase;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.logging.Log;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.FrameworkUtil;
 import org.osgi.framework.InvalidSyntaxException;
@@ -20,13 +21,19 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 public class ConfigUtils {
-    final static ResourceLoader resourceLoader = new DefaultResourceLoader();
+    private static final Map<String, String> PROPERTY_RENAMES = new HashMap<>();
+    static {
+        PROPERTY_RENAMES.put("external.authentication.saml.keyStoreAlias", "external.authentication.saml.keystoreAlias");
+        PROPERTY_RENAMES.put("external.authentication.saml.keyStoreType", "external.authentication.saml.keystoreType");
+    }
 
-    final static BundleContext bundleContext = FrameworkUtil.getBundle(GrouperAuthentication.class).getBundleContext();
+    private final static ResourceLoader resourceLoader = new DefaultResourceLoader();
+
+    private final static BundleContext bundleContext = FrameworkUtil.getBundle(GrouperAuthentication.class).getBundleContext();
+
+    private final static Log LOG = GrouperAuthentication.getLogFactory().getInstance(ConfigUtils.class);
 
     public static ConfigPropertiesCascadeBase getBestGrouperConfiguration() {
         if (isGrouperUi()) {
@@ -50,27 +57,49 @@ public class ConfigUtils {
     }
 
     public static void setProperties(BaseClientConfiguration configuration, String authMechanism) {
+        checkConfig();
         ConfigPropertiesCascadeBase grouperConfig = getBestGrouperConfiguration();
 
         Class<?> clazz = configuration.getClass();
-        for (String name : grouperConfig.propertyNames()) {
-            if (name.startsWith("external.authentication." + authMechanism)) {
-                String fieldName = name.substring(name.lastIndexOf('.') + 1);
-                try {
-                    Method method = getSetter(clazz, getMethodNameFromFieldName(fieldName));
-                    method.invoke(configuration, getProperty(grouperConfig, method.getParameterTypes()[0], name));
-                } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException |
-                         ClassNotFoundException e) {
-                    try {
-                        Field field = getField(clazz, fieldName);
-                        field.setAccessible(true);
-                        field.set(configuration, getProperty(grouperConfig, field.getType(), name));
-                    } catch (NoSuchFieldException | IllegalAccessException | ClassNotFoundException ex) {
-                        throw new RuntimeException("could not set " + fieldName, ex);
-                    }
-                }
+        for (String name : grouperConfig.propertyNames()
+                .stream()
+                .filter( p -> p.startsWith("external.authentication." + authMechanism))
+                .toList()) {
+            // map name to realname if needed (e.g., changing case)
+            String realName = ConfigUtils.propertyNameRename(name);
+            String fieldName = realName.substring(name.lastIndexOf('.') + 1);
+            try {
+                Method method = getSetter(clazz, getMethodNameFromFieldName(fieldName));
+                method.invoke(configuration, getProperty(grouperConfig, method.getParameterTypes()[0], name));
+            } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException |
+                     ClassNotFoundException e) {
+                throw new RuntimeException("could not set " + fieldName, e);
             }
         }
+    }
+
+    /**
+     * method to check configuration from various states
+     */
+    private static void checkConfig() {
+        ConfigPropertiesCascadeBase grouperConfig = getBestGrouperConfiguration();
+
+        // check renames
+        for (Map.Entry<String, String> rename: PROPERTY_RENAMES.entrySet()) {
+            if (grouperConfig.containsKey(rename.getKey())) {
+                LOG.warn("you are using the config key `" + rename.getKey() + "`; this should be changed to `" + rename.getValue() + "`");
+            }
+        }
+    }
+
+    /**
+     * method to rewrite property names in the case of deprecation, etc
+     *
+     * @param propertyName
+     * @return
+     */
+    private static String propertyNameRename(String propertyName) {
+        return PROPERTY_RENAMES.getOrDefault(propertyName, propertyName);
     }
 
     private static String getMethodNameFromFieldName(String fieldName) {
@@ -90,7 +119,10 @@ public class ConfigUtils {
 
     private static Method getSetter(Class clazz, String name) throws NoSuchMethodException {
         //TODO: this is dangerous. currently there are no overloaded methods, but there could be in the future. need to decide best way to handle this (parameter type precedence?)
-        return Arrays.stream(clazz.getMethods()).filter(m -> m.getName().equals(name)).findFirst().orElseThrow(NoSuchMethodException::new);
+        return Arrays.stream(clazz.getMethods())
+                .filter(m -> m.getName().equals(name))
+                .findFirst()
+                .orElseThrow(NoSuchMethodException::new);
     }
 
     private static Object getProperty(ConfigPropertiesCascadeBase configPropertiesCascadeBase, Type type, String propName) throws ClassNotFoundException {

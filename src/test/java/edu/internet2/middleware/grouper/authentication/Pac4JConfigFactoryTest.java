@@ -4,11 +4,8 @@ import edu.internet2.middleware.grouper.authentication.plugin.ConfigUtils;
 import edu.internet2.middleware.grouper.authentication.plugin.GrouperAuthentication;
 import edu.internet2.middleware.grouper.authentication.plugin.Pac4jConfigFactory;
 import edu.internet2.middleware.grouper.cfg.GrouperHibernateConfig;
-import edu.internet2.middleware.grouper.ui.util.GrouperUiConfig;
 import edu.internet2.middleware.grouper.ui.util.GrouperUiConfigInApi;
 import edu.internet2.middleware.grouperClient.config.ConfigPropertiesCascadeBase;
-import junit.framework.TestCase;
-import junit.textui.TestRunner;
 import org.apache.commons.logging.LogFactory;
 import org.junit.After;
 import org.junit.Assert;
@@ -181,7 +178,7 @@ public class Pac4JConfigFactoryTest {
         properties.put("external.authentication.saml.wantsResponsesSigned","false");
         properties.put("external.authentication.saml.allSignatureValidationDisabled","true");
         properties.put("external.authentication.saml.keystoreAlias","fred");
-        properties.put("external.authentication.saml.keyStoreType","text");
+        properties.put("external.authentication.saml.keystoreType","text");
         properties.put("external.authentication.saml.assertionConsumerServiceIndex","5");
         properties.put("external.authentication.saml.attributeConsumingServiceIndex","2");
         properties.put("external.authentication.saml.providerName","paul");
@@ -227,8 +224,8 @@ public class Pac4JConfigFactoryTest {
         Assert.assertEquals(Boolean.parseBoolean(properties.get("external.authentication.saml.wantsAssertionsSigned")), configuration.isWantsAssertionsSigned());
         Assert.assertEquals(Boolean.parseBoolean(properties.get("external.authentication.saml.wantsResponsesSigned")), configuration.isWantsResponsesSigned());
         Assert.assertEquals(Boolean.parseBoolean(properties.get("external.authentication.saml.allSignatureValidationDisabled")), configuration.isAllSignatureValidationDisabled());
-        Assert.assertEquals(properties.get("external.authentication.saml.keyStoreAlias"), configuration.getKeyStoreAlias());
-        Assert.assertEquals(properties.get("external.authentication.saml.keyStoreType"), configuration.getKeyStoreType());
+        Assert.assertEquals(properties.get("external.authentication.saml.keystoreAlias"), configuration.getKeyStoreAlias());
+        Assert.assertEquals(properties.get("external.authentication.saml.keystoreType"), configuration.getKeyStoreType());
         Assert.assertEquals(Integer.parseInt(properties.get("external.authentication.saml.assertionConsumerServiceIndex")), configuration.getAssertionConsumerServiceIndex());
         Assert.assertEquals(Integer.parseInt(properties.get("external.authentication.saml.attributeConsumingServiceIndex")), configuration.getAttributeConsumingServiceIndex());
         Assert.assertEquals(properties.get("external.authentication.saml.providerName"), configuration.getProviderName());
@@ -359,6 +356,7 @@ public class Pac4JConfigFactoryTest {
         Map<String, String> overrides = grouperConfig.propertiesOverrideMap();
         overrides.put("external.authentication.provider","saml");
         overrides.put("external.authentication.saml.keyStoreAlias","fred");
+        overrides.put("external.authentication.saml.keyStoreType","keystoretype");
 
         Pac4jConfigFactory pac4jConfigFactory = new Pac4jConfigFactory();
         Config config = pac4jConfigFactory.build();
@@ -368,5 +366,6 @@ public class Pac4JConfigFactoryTest {
         SAML2Configuration configuration = ((SAML2Client) config.getClients().getClients().get(0)).getConfiguration();
 
         Assert.assertEquals(overrides.get("external.authentication.saml.keyStoreAlias"), configuration.getKeyStoreAlias());
+        Assert.assertEquals(overrides.get("external.authentication.saml.keyStoreType"), configuration.getKeyStoreType());
     }
 }
