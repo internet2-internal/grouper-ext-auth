@@ -5,30 +5,16 @@ import edu.internet2.middleware.grouper.authentication.plugin.config.ClientProvi
 import edu.internet2.middleware.grouperClient.config.ConfigPropertiesCascadeBase;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
-import org.osgi.framework.BundleContext;
-import org.osgi.framework.FrameworkUtil;
-import org.osgi.framework.InvalidSyntaxException;
-import org.osgi.framework.ServiceReference;
 import org.pac4j.core.client.Client;
 import org.pac4j.core.client.Clients;
 import org.pac4j.core.config.Config;
 import org.pac4j.core.config.ConfigFactory;
 import org.pac4j.core.matching.matcher.PathMatcher;
 
+import java.lang.reflect.InvocationTargetException;
+
 public class Pac4jConfigFactory implements ConfigFactory {
-    // private static final Logger LOGGER = Logger.getLogger(Pac4jConfigFactory.class);
-    private static final Log LOGGER;
-    static {
-        try {
-            BundleContext bundleContext = FrameworkUtil.getBundle(GrouperAuthentication.class).getBundleContext();
-            //TODO: figure out why this is weird
-            ServiceReference<LogFactory> logfactoryReference = (ServiceReference<LogFactory>) bundleContext.getAllServiceReferences("org.apache.commons.logging.LogFactory", null)[0];
-            LOGGER = bundleContext.getService(logfactoryReference).getInstance(ExternalAuthenticationServletContainerInitializer.class);
-        } catch (InvalidSyntaxException e) {
-            throw new RuntimeException(e);
-        }
-    }
+    private static final Log LOGGER = GrouperAuthentication.getLogFactory().getInstance(Pac4jConfigFactory.class);
 
     @Override
     public Config build(Object... parameters) {
@@ -61,14 +47,16 @@ public class Pac4jConfigFactory implements ConfigFactory {
 
             config.addMatcher("securityExclusions", pathMatcher);
             return config;
-        } catch (IllegalAccessException|InstantiationException e) {
+        } catch (IllegalAccessException | InstantiationException | NoSuchMethodException | InvocationTargetException e) {
             throw new RuntimeException("problem configuring pac4j", e);
         } finally {
             Thread.currentThread().setContextClassLoader(classLoader);
         }
     }
 
-    private static Client getClient(String provider) throws IllegalAccessException, InstantiationException {
+    //TODO: can this be checked
+    @SuppressWarnings("unchecked")
+    private static Client getClient(String provider) throws IllegalAccessException, InstantiationException, NoSuchMethodException, InvocationTargetException {
         Class<? extends ClientProvider> providerClass;
         //TODO: might be a better way of doing this
         try {
@@ -80,6 +68,6 @@ public class Pac4jConfigFactory implements ConfigFactory {
                 throw new RuntimeException(classNotFoundException);
             }
         }
-        return providerClass.newInstance().getClient();
+        return providerClass.getDeclaredConstructor().newInstance().getClient();
     }
 }

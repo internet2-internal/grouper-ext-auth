@@ -17,10 +17,12 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.time.Period;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.List;
 
 public class ConfigUtils {
     private static final Map<String, String> PROPERTY_RENAMES = new HashMap<>();
@@ -49,8 +51,9 @@ public class ConfigUtils {
 
     public static ConfigPropertiesCascadeBase getConfigPropertiesCascadeBase(String type) {
         try {
-            ServiceReference<ConfigPropertiesCascadeBase> serviceReference = (ServiceReference<ConfigPropertiesCascadeBase>) bundleContext.getServiceReferences(ConfigPropertiesCascadeBase.class, "(type=" + type + ")").toArray()[0];
-            return bundleContext.getService(serviceReference);
+            List<ServiceReference<ConfigPropertiesCascadeBase>> serviceReferenceList = (List<ServiceReference<ConfigPropertiesCascadeBase>>) bundleContext.getServiceReferences(ConfigPropertiesCascadeBase.class, "(type=" + type + ")");
+            ServiceReference<?> serviceReference = serviceReferenceList.get(0);
+            return (ConfigPropertiesCascadeBase) bundleContext.getService(serviceReference);
         } catch (InvalidSyntaxException e) {
             throw new RuntimeException(e);
         }
@@ -127,7 +130,11 @@ public class ConfigUtils {
 
     private static Object getProperty(ConfigPropertiesCascadeBase configPropertiesCascadeBase, Type type, String propName) throws ClassNotFoundException {
         if (Enum.class.isAssignableFrom((Class<?>) type)) {
-            return Enum.valueOf((Class<Enum>)type, configPropertiesCascadeBase.propertyValueString(propName));
+            // there are a few properties that are enums (e.g., CAS protocol)
+            // TODO: can this be checked?
+            @SuppressWarnings("unchecked")
+            Enum<?> e = Enum.valueOf((Class) type, configPropertiesCascadeBase.propertyValueString(propName));
+            return e;
         } else {
             switch (type.getTypeName()) {
                 case "java.lang.String": {
@@ -154,14 +161,13 @@ public class ConfigUtils {
                     return Arrays.asList(configPropertiesCascadeBase.propertyValueString(propName).split(","));
                 }
                 case "java.util.Set": {
-                    Set set = new HashSet();
-                    for (String prop : configPropertiesCascadeBase.propertyValueString(propName).split(",")) {
-                        set.add(prop);
-                    }
+                    //TODO: hopefully string is all that is needed, but might need to revisit
+                    Set<String> set = new HashSet<>();
+                    Collections.addAll(set, configPropertiesCascadeBase.propertyValueString(propName).split(","));
                     return set;
                 }
                 case "java.util.Map": {
-                    Map<String, String> map = new HashMap();
+                    Map<String, String> map = new HashMap<>();
                     for (String pairs : configPropertiesCascadeBase.propertyValueString(propName).split(",")) {
                         String[] keyValue = pairs.split("=");
                         map.put(keyValue[0].trim(), keyValue[1].trim());

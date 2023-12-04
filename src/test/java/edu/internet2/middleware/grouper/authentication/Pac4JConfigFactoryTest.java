@@ -39,6 +39,7 @@ import static org.mockito.Mockito.when;
 public class Pac4JConfigFactoryTest {
     MockedStatic<FrameworkUtil> frameworkUtilMockedStatic;
 
+    @SuppressWarnings("unchecked")
     @Before
     public void setup() throws Exception {
         this.frameworkUtilMockedStatic = Mockito.mockStatic(FrameworkUtil.class);

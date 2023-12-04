@@ -3,32 +3,16 @@ package edu.internet2.middleware.grouper.authentication.plugin.filter;
 import edu.internet2.middleware.grouper.authentication.plugin.ConfigUtils;
 import edu.internet2.middleware.grouper.authentication.plugin.ExternalAuthenticationServletContainerInitializer;
 import edu.internet2.middleware.grouper.authentication.plugin.GrouperAuthentication;
-import edu.internet2.middleware.grouper.authentication.plugin.Pac4jConfigFactory;
 import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
-import org.osgi.framework.BundleContext;
-import org.osgi.framework.FrameworkUtil;
-import org.osgi.framework.InvalidSyntaxException;
-import org.osgi.framework.ServiceReference;
 
 import java.util.Map;
 import java.util.TimerTask;
 import java.util.regex.Pattern;
 
 public class ReinitializingTimer extends TimerTask {
-    private static final Log LOGGER;
-    static {
-        try {
-            BundleContext bundleContext = FrameworkUtil.getBundle(GrouperAuthentication.class).getBundleContext();
-            //TODO: figure out why this is weird
-            ServiceReference<LogFactory> logfactoryReference = (ServiceReference<LogFactory>) bundleContext.getAllServiceReferences("org.apache.commons.logging.LogFactory", null)[0];
-            LOGGER = bundleContext.getService(logfactoryReference).getInstance(ExternalAuthenticationServletContainerInitializer.class);
-        } catch (InvalidSyntaxException e) {
-            throw new RuntimeException(e);
-        }
-    }
+    private static final Log LOGGER = GrouperAuthentication.getLogFactory().getInstance(ExternalAuthenticationServletContainerInitializer.class);
 
-    private Map config;
+    private Map<String, String> config;
     private final Reinitializable initTarget;
 
     public ReinitializingTimer(Reinitializable initTarget) {
@@ -45,7 +29,7 @@ public class ReinitializingTimer extends TimerTask {
 
     @Override
     public void run() {
-        Map curConfig = ConfigUtils.getBestGrouperConfiguration().propertiesMap(Pattern.compile("^external\\.authentication\\.([^.]+)$"));
+        Map<String, String> curConfig = ConfigUtils.getBestGrouperConfiguration().propertiesMap(Pattern.compile("^external\\.authentication\\.([^.]+)$"));
         if (!areEqual(config, curConfig)) {
             config = curConfig;
             initTarget.initDecorator();
