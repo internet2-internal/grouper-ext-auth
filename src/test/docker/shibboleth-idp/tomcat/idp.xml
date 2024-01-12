@@ -1,3 +1,0 @@
-<Context docBase="${idp.home}/war/idp.war"
-    privileged="true"
-    swallowOutput="true" />
