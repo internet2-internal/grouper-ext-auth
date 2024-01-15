@@ -28,7 +28,7 @@
     <description>Authentication Library Plugin</description>
     <groupId>edu.internet2.middleware.grouper.plugins</groupId>
     <artifactId>grouper-authentication-plugin</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0</version>
     <packaging>bundle</packaging>
 
     <properties>
