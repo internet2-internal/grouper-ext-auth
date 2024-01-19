@@ -49,8 +49,11 @@ For SAML2, for example:
 +
 [source,properties]
 ----
+grouper.is.extAuth.enabled = true
+external.authentication.grouperContextUrl = https://grouper-ui.unicon.local/grouper
+
 external.authentication.provider = saml
-external.authentication.saml.identityProviderEntityId = https://idp.unicon.local/idp/shibboleth
+external.authentication.saml.identityProviderEntityId = https://idp-host-name/idp/shibboleth
 external.authentication.saml.serviceProviderEntityId = http://localhost:8080/grouper
 external.authentication.saml.serviceProviderMetadataPath = file:/opt/grouper/sp-metadata.xml
 external.authentication.saml.identityProviderMetadataPath = file:/opt/grouper/idp-metadata.xml
@@ -68,14 +71,35 @@ For OIDC, for example:
 +
 [source,properties]
 ----
+grouper.is.extAuth.enabled = true
+external.authentication.grouperContextUrl = https://grouper-ui.unicon.local/grouper
+
 external.authentication.provider = oidc
 external.authentication.oidc.clientId = *****
-external.authentication.oidc.discoveryURI = https://unicon.okta.com/.well-known/openid-configuration
+external.authentication.oidc.discoveryURI = https://idp-host-name/.well-known/openid-configuration
 external.authentication.oidc.secret = *****
 external.authentication.oidc.claimAsUsername = preferred_username
+
 ----
 +
 For more information and more options, see https://www.pac4j.org/5.7.x/docs/clients/openid-connect.html[] and https://github.com/pac4j/pac4j/blob/5.7.x/pac4j-oidc/src/main/java/org/pac4j/oidc/config/OidcConfiguration.java[]
+
+.. CAS
++
+For CAS, for example:
++
+[source,properties]
+----
+grouper.is.extAuth.enabled = true
+external.authentication.grouperContextUrl = https://grouper-ui.unicon.local/grouper
+
+# Note for CAS: you'll need to make sure that the CAS server SSL certificate is available in the trust store
+external.authentication.provider = cas
+external.authentication.cas.prefixUrl = https://idp-host-name/idp/profile/cas
+external.authentication.cas.protocol = CAS20
+----
++
+For more information and more options, see https://www.pac4j.org/5.7.x/docs/clients/cas.html[] and https://github.com/pac4j/pac4j/blob/5.7.x/pac4j-cas/src/main/java/org/pac4j/cas/config/CasConfiguration.java[]
 
 === Version 5.x+
 
