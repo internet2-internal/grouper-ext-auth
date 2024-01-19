@@ -92,7 +92,7 @@ services:
     ports:
       - 15005:15005
     volumes:
-      - ../../../target/grouper-authentication-plugin-0.0.1-SNAPSHOT.jar:/opt/grouper/plugins/grouper-authentication-plugin.jar
+      - ../../../releases/grouper-authentication-plugin-1.0.0.jar:/opt/grouper/plugins/grouper-authentication-plugin.jar
       - ./grouper/config/grouper.properties:/opt/grouper/grouperWebapp/WEB-INF/classes/grouper.properties
       ## Uncomment one of the grouper-ui.properties below depending on the authentication method
       ##   -- OIDC --
